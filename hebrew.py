@@ -92,16 +92,27 @@ def htmlforday(kwargs):
                33: 'ל״ג בעומר',
                45: 'ראש חודש סיון'}
 
-    try:
+    nightfall = kwargs.get('nightfall')
+    sunset = kwargs.get('sunset')
+    dawn = kwargs.get('dawn')
+    if nightfall is not None:
         tzeit_string = 'צאת הכוכבים׃'
-        tzeit_time = kwargs['nightfall'].strftime('%H:%M %Y-%m-%d')
-        twilight = 'background-color:#ddd;' if kwargs['now'] < kwargs['nightfall'] and kwargs['now'] > kwargs['sunset'] and not kwargs['print'] else ''
-        bracha_style = 'color:#aaa;font-size:14px;' if kwargs['now'] < kwargs['sunset'] and kwargs['now'] > kwargs['dawn'] and not kwargs['print'] else 'font-size:21px;'
+        tzeit_time = nightfall.strftime('%H:%M %Y-%m-%d')
+        twilight = 'background-color:#ddd;' if sunset is not None and sunset < kwargs['now'] < nightfall and not kwargs['print'] else ''
+        bracha_style = 'color:#aaa;font-size:14px;' if sunset is not None and dawn is not None and dawn < kwargs['now'] < sunset and not kwargs['print'] else 'font-size:21px;'
+    else:
+        # Tell the user which time was actually used when nightfall is missing.
+        fallback = sunset if sunset is not None else kwargs['now'].replace(hour=12, minute=0, second=0, microsecond=0)
+        tzeit_time = fallback.strftime('%H:%M %Y-%m-%d')
+        if sunset is not None:
+            tzeit_string = 'Zmanim or zipcode error: using sunset instead of nightfall'
+        else:
+            tzeit_string = 'Zmanim or zipcode error: Next day appears at noon'
+        twilight = ''
+        bracha_style = 'font-size:21px;'
 
-        midnight = kwargs['now'].replace(hour=0, minute=0) + timedelta(days=1)
-        refresh_time = next((t for t in (kwargs['dawn'], kwargs['sunset'], kwargs['nightfall']) if t > kwargs['now']), midnight)
-    except KeyError:
-        tzeit_string, tzeit_time, twilight, bracha_style = 'Zmanim or zipcode error: Next day appears at noon', '', '', ''
+    midnight = kwargs['now'].replace(hour=0, minute=0) + timedelta(days=1)
+    refresh_time = next((t for t in (dawn, sunset, nightfall) if t is not None and t > kwargs['now']), midnight)
 
     bracha = 'בָּרוּךְ אַתָּה יְהֹוָה אֱלֹהֵֽינוּ מֶֽלֶךְ הָעוֹלָם, אֲשֶׁר קִדְּֿשָֽׁנוּ בְּמִצְוֹתָיו, וְצִוָּֽנוּ עַל סְפִירַת הָעֽוֹמֶר'
     if kwargs['print']:
